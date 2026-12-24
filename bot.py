@@ -17,7 +17,7 @@ def reply(message):
     text = (message.get("text") or "").strip()
 
     if text == "/start":
-        return "Привет! Я Adamantium AI. Добро пожаловать!"
+        return "Рискнем? Кидай идею!"
 
     if text in ("/help", "ℹ️ Помощь"):
         return "Отправь описание изображения или фотографию."
