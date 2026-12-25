@@ -22,7 +22,7 @@ def reply(message):
     text = (message.get("text") or "").strip()
     command = text.split(maxsplit=1)[0].split("@")[0] if text else ""
     if command == "/start":
-        return "Рискнём? Кидай идею. Открой студию кнопкой Take Off!"
+        return "Открой туманность кнопкой Take Off"
     if command == "/help" or text in ("ⓘ Помощь", "ℹ️ Помощь"):
         return (
             "ⓘ ADAMANTIUM AI — ПОМОЩЬ\n\n"
