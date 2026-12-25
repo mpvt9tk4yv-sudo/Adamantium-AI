@@ -8,20 +8,26 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-MENU = {"keyboard": [[{"text": "✦ Создать изображение"},
-                      {"text": "✎ Редактировать фото"}],
-                     [{"text": "ⓘ Помощь"}]], "resize_keyboard": True}
+MENU = {
+    "keyboard": [
+        [{"text": "Take Off", "web_app": {
+            "url": "https://adamantium-ai-production.up.railway.app"
+        }}],
+        [{"text": "ⓘ Помощь"}]
+    ],
+    "resize_keyboard": True
+}
 
 def reply(message):
     text = (message.get("text") or "").strip()
     command = text.split(maxsplit=1)[0].split("@")[0] if text else ""
     if command == "/start":
-        return "Рискнём? Кидай идею"
+        return "Рискнём? Кидай идею. Открой студию кнопкой Take Off!"
     if command == "/help" or text in ("ⓘ Помощь", "ℹ️ Помощь"):
         return (
             "ⓘ ADAMANTIUM AI — ПОМОЩЬ\n\n"
-            "Твоя студия создания и редактирования изображений.\n"
-            "Открой её кнопкой Take OF рядом с полем сообщения.\n\n"
+            "Твоя туманность для создания и редактирования изображений.\n"
+            "Открой её большой кнопкой Take Off в меню бота.\n\n"
             "✦ КАК СОЗДАТЬ ИЗОБРАЖЕНИЕ\n"
             "1. В студии выбери «Создать».\n"
             "2. Опиши идею (до 1000 символов).\n"
@@ -40,8 +46,8 @@ def reply(message):
             "• Замени фон на морской пляж, сохрани лицо и позу.\n"
             "Указывай объект, фон, стиль, освещение и важные детали.\n\n"
             "💬 В ЧАТЕ\n"
-            "Можно нажать «Создать изображение» или «Редактировать фото» "
-            "и отправить описание или фото. Пока бот только подтверждает получение.\n\n"
+            "В чате доступны Take Off и «Помощь». "
+            "Создание и редактирование — внутри студии.\n\n"
             "⚙ ТЕСТОВЫЙ РЕЖИМ\n"
             "Пока проверяем запросы: генерация и оплата отключены. "
             "В студии фото не отправляется на сервер, а история хранится только в текущей сессии.\n\n"
@@ -49,15 +55,7 @@ def reply(message):
             "проверь интернет, формат и размер фото.\n"
             "/start — главное меню • /help — эта инструкция."
         )
-    if "Создать изображение" in text and len(text) < 30:
-        return "Опиши изображение, которое хочешь создать."
-    if "Редактировать фото" in text and len(text) < 30:
-        return "Прикрепи фотографию и напиши, что изменить."
-    if message.get("photo") or (message.get("document") or {}).get("mime_type", "").startswith("image/"):
-        return "Фото получено! Генерация пока отключена."
-    if text:
-        return "Запрос получен! Сейчас работает тестовый режим."
-    return "Отправь текст или фотографию."
+    return "Чтобы создать изображение или отредактировать фото, открой студию кнопкой Take Off."
 
 def api(token, method, **params):
     req = urllib.request.Request(
