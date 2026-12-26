@@ -14,7 +14,7 @@ from urllib.parse import urlsplit, parse_qsl
 
 MENU = {
     "keyboard": [
-        [{"text": "Take Off", "web_app": {
+        [{"text": "Get off the ground", "web_app": {
             "url": "https://adamantium-ai-production.up.railway.app"
         }}],
         [{"text": "ⓘ Помощь"}]
@@ -26,12 +26,12 @@ def reply(message):
     text = (message.get("text") or "").strip()
     command = text.split(maxsplit=1)[0].split("@")[0] if text else ""
     if command == "/start":
-        return "Открой туманность кнопкой Take Off"
+        return "Открой туманность кнопкой Get off the ground"
     if command == "/help" or text in ("ⓘ Помощь", "ℹ️ Помощь"):
         return (
             "ⓘ ADAMANTIUM AI — ПОМОЩЬ\n\n"
             "Твоя туманность для создания и редактирования изображений.\n"
-            "Открой её большой кнопкой Take Off в меню бота.\n\n"
+            "Открой её большой кнопкой Get off the ground в меню бота.\n\n"
             "✦ КАК СОЗДАТЬ ИЗОБРАЖЕНИЕ\n"
             "1. В студии выбери «Создать».\n"
             "2. Опиши идею (до 1000 символов).\n"
@@ -59,7 +59,7 @@ def reply(message):
             "проверь интернет, формат и размер фото.\n"
             "/start — главное меню • /help — эта инструкция."
         )
-    return "Чтобы создать изображение или отредактировать фото, открой студию кнопкой Take Off."
+    return "Чтобы создать изображение или отредактировать фото, открой студию кнопкой Get off the ground."
 
 def api(token, method, **params):
     req = urllib.request.Request(
