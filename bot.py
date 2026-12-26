@@ -61,12 +61,12 @@ def reply(message):
         )
     return "Чтобы создать изображение или отредактировать фото, открой студию кнопкой «Оторваться от земли»."
 
-def api(token, method, **params):
+def api(token, method, *, _timeout=45, **params):
     req = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/{method}",
         data=json.dumps(params).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=45) as response:
+    with urllib.request.urlopen(req, timeout=_timeout) as response:
         result = json.load(response)
     if not result.get("ok"):
         raise RuntimeError("Telegram API error")
@@ -152,6 +152,41 @@ def set_language(uid,lang):
             db.execute("INSERT INTO user_language(uid,lang) VALUES (?,?) ON CONFLICT(uid) DO UPDATE SET lang=excluded.lang",(uid,lang))
     finally:
         db.close()
+
+# Telegram's persistent blue chat-menu button is separate from reply_markup.
+_MENU_LOCKS = [threading.Lock() for _ in range(32)]
+_MENU_CACHE = {}
+_MENU_CACHE_LOCK = threading.Lock()
+
+def chat_menu_button(lang):
+    return {"type": "web_app", "text": LAUNCH_LABELS[lang],
+            "web_app": dict(MENU["keyboard"][0][0]["web_app"])}
+
+def sync_chat_menu(uid=None, token=None, force=False):
+    token = token or os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        return False
+    with _MENU_LOCKS[(uid or 0) % len(_MENU_LOCKS)]:
+        try:
+            lang = language_for(uid) if uid is not None else "en"
+            if not lang:
+                return False
+            with _MENU_CACHE_LOCK:
+                if not force and _MENU_CACHE.get(uid) == lang:
+                    return True
+            params = {"menu_button": chat_menu_button(lang)}
+            if uid is not None:
+                params["chat_id"] = uid
+            if api(token, "setChatMenuButton", _timeout=5, **params) is not True:
+                return False
+            with _MENU_CACHE_LOCK:
+                if len(_MENU_CACHE) >= 10000:
+                    _MENU_CACHE.clear()
+                _MENU_CACHE[uid] = lang
+            return True
+        except Exception as exc:
+            print("Telegram menu sync failed:", type(exc).__name__, flush=True)
+            return False
 
 def tr(lang,text):
     return TRANSLATIONS.get(lang,TRANSLATIONS["en"]).get(text,text)
@@ -259,6 +294,8 @@ class WebHandler(BaseHTTPRequestHandler):
             return
         try:
             result = pollen_state(uid, obj.get("action"), obj.get("id"), obj.get("details"))
+            if obj.get("action") in ("state", "language"):
+                sync_chat_menu(uid, force=obj.get("action") == "language")
             data = json.dumps(result).encode()
         except ValueError:
             self.send_error(400)
@@ -305,6 +342,8 @@ def run():
         try:
             if not BOT_USERNAME:
                 BOT_USERNAME = api(token, "getMe")["username"]
+            if not _MENU_CACHE.get(None):
+                sync_chat_menu(token=token)
             updates = api(token, "getUpdates", offset=offset, timeout=25,
                           allowed_updates=["message"])
             for update in updates:
@@ -312,6 +351,9 @@ def run():
                 chat = message.get("chat", {})
                 if chat.get("type") == "private":
                     answer,menu=bot_response(chat["id"],message)
+                    command=(message.get("text") or "").strip().split(maxsplit=1)
+                    force=bool(command and command[0].split("@")[0]=="/start")
+                    sync_chat_menu(chat["id"], token, force=force)
                     api(token, "sendMessage", chat_id=chat["id"],
                         text=answer, reply_markup=menu)
                 offset = update["update_id"] + 1
